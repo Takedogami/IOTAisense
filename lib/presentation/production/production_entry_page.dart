@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hive/hive.dart';
 
 class ProductionEntryPage extends StatefulWidget {
-  final Function(Map<String, dynamic>) onSave;
+  final Box box; // Box do Hive para salvar registros
 
-  const ProductionEntryPage({super.key, required this.onSave});
+  const ProductionEntryPage({super.key, required this.box});
 
   @override
   State<ProductionEntryPage> createState() => _ProductionEntryPageState();
@@ -22,29 +23,11 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
   final TextEditingController operatorController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
 
-  Future<void> _pickDate(TextEditingController controller) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) {
-      controller.text = "${picked.day.toString().padLeft(2, '0')}/"
-                        "${picked.month.toString().padLeft(2, '0')}/"
-                        "${picked.year}";
-    }
-  }
-
-  Future<void> _pickTime(TextEditingController controller) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    if (picked != null) {
-      controller.text = picked.format(context);
-    }
-  }
+  static const backgroundColor = Color(0xFF1A2E3B);
+  static const fieldColor = Color(0xFF2E3E4E);
+  static const textColor = Colors.white;
+  static const buttonColor = Color(0xFF0078D4);
+  static const buttonShadow = Color(0xFF005A9E);
 
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
@@ -59,57 +42,81 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
         'observacoes': notesController.text,
       };
 
-      widget.onSave(record); // ✅ Agora salva corretamente
-      Navigator.pop(context); // Volta para a tela anterior
+      widget.box.add(record); // salva no Hive
+      Navigator.pop(context);
     }
   }
 
-  Widget _buildInteractiveField(String label, TextEditingController controller, {required VoidCallback onTap}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: TextFormField(
-        controller: controller,
-        readOnly: true,
-        onTap: onTap,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: GoogleFonts.poppins(),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          suffixIcon: const Icon(Icons.calendar_today),
+  Future<void> _pickDate(TextEditingController controller) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      builder: (context, child) => Theme(
+        data: ThemeData.dark().copyWith(
+          dialogBackgroundColor: backgroundColor,
+          colorScheme: const ColorScheme.dark(primary: buttonColor),
         ),
-        validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
+        child: child!,
       ),
+    );
+    if (picked != null) {
+      controller.text = "${picked.day.toString().padLeft(2, '0')}/"
+          "${picked.month.toString().padLeft(2, '0')}/"
+          "${picked.year}";
+    }
+  }
+
+  Future<void> _pickTime(TextEditingController controller) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+      builder: (context, child) => Theme(
+        data: ThemeData.dark().copyWith(
+          dialogBackgroundColor: backgroundColor,
+          colorScheme: const ColorScheme.dark(primary: buttonColor),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) {
+      controller.text = picked.format(context);
+    }
+  }
+
+  Widget _buildField(String label, TextEditingController controller,
+      {bool readOnly = false, VoidCallback? onTap, bool number = false, IconData icon = Icons.edit}) {
+    return TextFormField(
+      controller: controller,
+      readOnly: readOnly,
+      onTap: onTap,
+      keyboardType: number ? TextInputType.number : TextInputType.text,
+      style: const TextStyle(color: textColor),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.openSans(color: textColor),
+        prefixIcon: Icon(icon, color: Colors.white70),
+        filled: true,
+        fillColor: fieldColor,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      ),
+      validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool number = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: number ? TextInputType.number : TextInputType.text,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: GoogleFonts.poppins(),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
-      ),
-    );
-  }
-
-  Widget _buildGradientButton(String label, IconData icon, LinearGradient gradient, VoidCallback onPressed) {
+  Widget _buildSaveButton() {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: onPressed,
+      onTap: _submitForm,
       child: Ink(
         height: 48,
         decoration: BoxDecoration(
-          gradient: gradient,
+          color: buttonColor,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.blueAccent.withOpacity(0.3),
+              color: buttonShadow.withOpacity(0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -119,9 +126,9 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: Colors.white),
+              const Icon(Icons.save, color: Colors.white),
               const SizedBox(width: 8),
-              Text(label, style: GoogleFonts.poppins(color: Colors.white, fontSize: 16)),
+              Text("Salvar Registro", style: GoogleFonts.openSans(color: Colors.white, fontSize: 16)),
             ],
           ),
         ),
@@ -131,31 +138,37 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final gradient = const LinearGradient(colors: [Colors.lightBlueAccent, Colors.blueAccent]);
-
     return Scaffold(
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: Text("Registro de Produção", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-        backgroundColor: Colors.white,
-        elevation: 2,
-        foregroundColor: Colors.black,
+        title: Text("Registro de Produção", style: GoogleFonts.openSans(fontWeight: FontWeight.w600)),
+        backgroundColor: backgroundColor,
+        elevation: 0,
+        foregroundColor: Colors.white,
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
         child: Form(
           key: _formKey,
           child: ListView(
             children: [
-              _buildInteractiveField("Data", dateController, onTap: () => _pickDate(dateController)),
-              _buildInteractiveField("Hora Inicial", startTimeController, onTap: () => _pickTime(startTimeController)),
-              _buildInteractiveField("Hora Final", endTimeController, onTap: () => _pickTime(endTimeController)),
-              _buildTextField("Produto Produzido", productController),
-              _buildTextField("Quantidade Produzida", quantityController, number: true),
-              _buildTextField("Quantidade Descartada", discardedController, number: true),
-              _buildTextField("Operador Responsável", operatorController),
-              _buildTextField("Observações", notesController),
-              const SizedBox(height: 24),
-              _buildGradientButton("Salvar Registro", Icons.save, gradient, _submitForm),
+              _buildField("Data", dateController, readOnly: true, onTap: () => _pickDate(dateController), icon: Icons.calendar_today),
+              const SizedBox(height: 16),
+              _buildField("Hora Inicial", startTimeController, readOnly: true, onTap: () => _pickTime(startTimeController), icon: Icons.access_time),
+              const SizedBox(height: 16),
+              _buildField("Hora Final", endTimeController, readOnly: true, onTap: () => _pickTime(endTimeController), icon: Icons.access_time),
+              const SizedBox(height: 16),
+              _buildField("Produto Produzido", productController),
+              const SizedBox(height: 16),
+              _buildField("Quantidade Produzida", quantityController, number: true),
+              const SizedBox(height: 16),
+              _buildField("Quantidade Descartada", discardedController, number: true),
+              const SizedBox(height: 16),
+              _buildField("Operador Responsável", operatorController),
+              const SizedBox(height: 16),
+              _buildField("Observações", notesController),
+              const SizedBox(height: 32),
+              _buildSaveButton(),
             ],
           ),
         ),

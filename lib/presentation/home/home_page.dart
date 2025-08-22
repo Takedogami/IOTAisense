@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hive/hive.dart';
 import '../../data/bluetooth/ble_service.dart';
 import '../equipment/equipment_page.dart';
 import '../login/login_page.dart';
@@ -134,18 +135,13 @@ class _HomePageState extends State<HomePage> {
                 label: 'Registrar Produção',
                 color: buttonColor,
                 shadowColor: buttonShadow,
-                onPressed: () {
+                onPressed: () async {
+                  // Abre o registro de produção com Hive
+                  final box = await Hive.openBox('productionBox');
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => ProductionEntryPage(
-                        onSave: (record) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const ProductionRecordsPage()),
-                          );
-                        },
-                      ),
+                      builder: (_) => ProductionEntryPage(box: box),
                     ),
                   );
                 },
@@ -156,10 +152,14 @@ class _HomePageState extends State<HomePage> {
                 label: 'Visualizar Registros',
                 color: buttonColor,
                 shadowColor: buttonShadow,
-                onPressed: () {
+                onPressed: () async {
+                  // Abre os registros existentes
+                  final box = await Hive.openBox('productionBox');
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ProductionRecordsPage()),
+                    MaterialPageRoute(
+                      builder: (_) => ProductionRecordsPage(box: box),
+                    ),
                   );
                 },
               ),
