@@ -141,7 +141,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: Text("Diagnóstico BLE", style: GoogleFonts.openSans(fontWeight: FontWeight.w600)),
+        title: Text("Diagnóstico BLE", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         backgroundColor: backgroundColor,
         elevation: 0,
         foregroundColor: Colors.white,
@@ -154,11 +154,32 @@ class _EquipmentPageState extends State<EquipmentPage> {
             ),
         ],
       ),
-      body: isConnected
-          ? buildConnectedView(buttonColor, buttonShadow, fieldColor, textColor)
-          : buildDeviceList(buttonColor, buttonShadow, textColor),
+      body: Stack(
+        children: [
+          Positioned(
+            bottom: -80,
+            right: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [buttonColor, buttonShadow],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
+          ),
+          isConnected
+              ? buildConnectedView(buttonColor, buttonShadow, fieldColor, textColor)
+              : buildDeviceList(buttonColor, buttonShadow, textColor),
+        ],
+      ),
     );
   }
+
   Widget buildDeviceList(Color color, Color shadow, Color textColor) {
     return StreamBuilder<List<ScanResult>>(
       stream: widget.bleService.scanResults,
@@ -167,10 +188,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
 
         if (results.isEmpty) {
           return const Center(
-            child: Text(
-              "🔍 Nenhum dispositivo encontrado",
-              style: TextStyle(color: Colors.white),
-            ),
+            child: Text("🔍 Nenhum dispositivo encontrado", style: TextStyle(color: Colors.white)),
           );
         }
 
@@ -185,16 +203,16 @@ class _EquipmentPageState extends State<EquipmentPage> {
               margin: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0xFF2E3E4E),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: ListTile(
                 title: Text(
                   device.platformName.isNotEmpty ? device.platformName : "Dispositivo sem nome",
-                  style: GoogleFonts.openSans(color: Colors.white, fontWeight: FontWeight.w500),
+                  style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w500),
                 ),
                 subtitle: Text(
                   device.remoteId.toString(),
-                  style: GoogleFonts.openSans(color: Colors.white70),
+                  style: GoogleFonts.poppins(color: Colors.white70),
                 ),
                 trailing: ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -220,7 +238,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
         children: [
           Text(
             "Dispositivo conectado: ${connectedDevice?.platformName}",
-            style: GoogleFonts.openSans(fontWeight: FontWeight.bold, fontSize: 16, color: textColor),
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: textColor),
           ),
           const SizedBox(height: 16),
           _buildTextField(ssidController, "SSID Wi-Fi", fieldColor, textColor),
@@ -231,12 +249,12 @@ class _EquipmentPageState extends State<EquipmentPage> {
           const SizedBox(height: 16),
           _buildButton("Ler dados do ESP", Icons.download, color, shadow, textColor, readData),
           const SizedBox(height: 24),
-          if (ssidRead.isNotEmpty)
-            Text("📡 SSID lido: $ssidRead", style: GoogleFonts.openSans(color: textColor)),
+                    if (ssidRead.isNotEmpty)
+            Text("📡 SSID lido: $ssidRead", style: GoogleFonts.poppins(color: textColor)),
           if (pswdRead.isNotEmpty)
-            Text("🔐 Senha lida: $pswdRead", style: GoogleFonts.openSans(color: textColor)),
+            Text("🔐 Senha lida: $pswdRead", style: GoogleFonts.poppins(color: textColor)),
           if (brokerRead.isNotEmpty)
-            Text("🌐 Broker lido: $brokerRead", style: GoogleFonts.openSans(color: textColor)),
+            Text("🌐 Broker lido: $brokerRead", style: GoogleFonts.poppins(color: textColor)),
         ],
       ),
     );
@@ -248,14 +266,14 @@ class _EquipmentPageState extends State<EquipmentPage> {
       child: TextField(
         controller: controller,
         obscureText: obscure,
-        style: TextStyle(color: textColor),
+        style: GoogleFonts.poppins(color: textColor),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.openSans(color: textColor),
+          labelStyle: GoogleFonts.poppins(color: Colors.white70),
           filled: true,
           fillColor: bg,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
         ),
@@ -264,38 +282,39 @@ class _EquipmentPageState extends State<EquipmentPage> {
   }
 
   Widget _buildButton(String label, IconData icon, Color color, Color shadowColor, Color textColor, VoidCallback onPressed) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
       onTap: onPressed,
-      child: Ink(
-        height: 48,
+      child: Container(
+        height: 50,
         decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [color, shadowColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           boxShadow: [
             BoxShadow(
-              color: shadowColor.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: shadowColor.withOpacity(0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: textColor),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: GoogleFonts.openSans(
-                  color: textColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: textColor),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                color: textColor,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

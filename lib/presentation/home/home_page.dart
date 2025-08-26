@@ -51,7 +51,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    const backgroundColor = Color(0xFF1A2E3B); // fundo escuro
+    const backgroundColor = Color(0xFF1A2E3B);
     const textColor = Colors.white;
     const subtitleColor = Colors.white70;
     const buttonColor = Color(0xFF0078D4);
@@ -62,7 +62,7 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: Text(
           'AiSense Painel',
-          style: GoogleFonts.openSans(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
         ),
         backgroundColor: backgroundColor,
         elevation: 0,
@@ -75,97 +75,121 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: AnimatedOpacity(
-        duration: const Duration(milliseconds: 800),
-        curve: Curves.easeInOut,
-        opacity: _opacity,
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Image.asset('assets/logo.png', height: 80),
-              const SizedBox(height: 20),
-              Text(
-                'Bem-vindo, $_username',
-                style: GoogleFonts.openSans(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
+      body: Stack(
+        children: [
+          Positioned(
+            top: -100,
+            right: -80,
+            child: Container(
+              width: 250,
+              height: 250,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [Color(0xFF0078D4), Color(0xFF005A9E)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Domínio: $_domain',
-                style: GoogleFonts.openSans(fontSize: 16, color: subtitleColor),
-              ),
-              const SizedBox(height: 32),
-              _buildMainButton(
-                icon: Icons.memory,
-                label: 'Gerenciar Equipamentos',
-                color: buttonColor,
-                shadowColor: buttonShadow,
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => EquipmentPage(bleService: bleService),
-                    ),
-                  );
-                },
-              ),
-              if (_domain == 'admin') ...[
-                const SizedBox(height: 16),
-                _buildMainButton(
-                  icon: Icons.person_add,
-                  label: 'Criar Novo Usuário',
-                  color: buttonColor,
-                  shadowColor: buttonShadow,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CreateUserPage()),
-                    );
-                  },
-                ),
-              ],
-              const SizedBox(height: 16),
-              _buildMainButton(
-                icon: Icons.edit_note,
-                label: 'Registrar Produção',
-                color: buttonColor,
-                shadowColor: buttonShadow,
-                onPressed: () async {
-                  // Abre o registro de produção com Hive
-                  final box = await Hive.openBox('productionBox');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductionEntryPage(box: box),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildMainButton(
-                icon: Icons.list_alt,
-                label: 'Visualizar Registros',
-                color: buttonColor,
-                shadowColor: buttonShadow,
-                onPressed: () async {
-                  // Abre os registros existentes
-                  final box = await Hive.openBox('productionBox');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductionRecordsPage(box: box),
-                    ),
-                  );
-                },
-              ),
-            ],
+            ),
           ),
-        ),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeInOut,
+            opacity: _opacity,
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(child: Image.asset('assets/logo.png', height: 80)),
+                    const SizedBox(height: 20),
+                    Center(
+                      child: Text(
+                        'Bem-vindo, $_username',
+                        style: GoogleFonts.poppins(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Center(
+                      child: Text(
+                        'Domínio: $_domain',
+                        style: GoogleFonts.poppins(fontSize: 16, color: subtitleColor),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    _buildMainButton(
+                      icon: Icons.memory,
+                      label: 'Gerenciar Equipamentos',
+                      color: buttonColor,
+                      shadowColor: buttonShadow,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EquipmentPage(bleService: bleService),
+                          ),
+                        );
+                      },
+                    ),
+                    if (_domain == 'admin') ...[
+                      const SizedBox(height: 16),
+                      _buildMainButton(
+                        icon: Icons.person_add,
+                        label: 'Criar Novo Usuário',
+                        color: buttonColor,
+                        shadowColor: buttonShadow,
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CreateUserPage()),
+                          );
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    _buildMainButton(
+                      icon: Icons.edit_note,
+                      label: 'Registrar Produção',
+                      color: buttonColor,
+                      shadowColor: buttonShadow,
+                      onPressed: () async {
+                        final box = await Hive.openBox('productionBox');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProductionEntryPage(box: box),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _buildMainButton(
+                      icon: Icons.list_alt,
+                      label: 'Visualizar Registros',
+                      color: buttonColor,
+                      shadowColor: buttonShadow,
+                      onPressed: () async {
+                        final box = await Hive.openBox('productionBox');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProductionRecordsPage(box: box),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -177,31 +201,34 @@ class _HomePageState extends State<HomePage> {
     required Color shadowColor,
     required VoidCallback onPressed,
   }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
       onTap: onPressed,
-      child: Ink(
+      child: Container(
         width: double.infinity,
-        height: 48,
+        height: 55,
         decoration: BoxDecoration(
-          color: color,
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [color, shadowColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           boxShadow: [
             BoxShadow(
-              color: shadowColor.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: shadowColor.withOpacity(0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 6),
             ),
           ],
-          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: Colors.white),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(
               label,
-              style: GoogleFonts.openSans(color: Colors.white, fontSize: 16),
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w500),
             ),
           ],
         ),

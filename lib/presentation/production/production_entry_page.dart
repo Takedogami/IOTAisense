@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hive/hive.dart';
 
 class ProductionEntryPage extends StatefulWidget {
-  final Box box; // Box do Hive para salvar registros
+  final Box box;
 
   const ProductionEntryPage({super.key, required this.box});
 
@@ -29,6 +29,16 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
   static const buttonColor = Color(0xFF0078D4);
   static const buttonShadow = Color(0xFF005A9E);
 
+  double _opacity = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      setState(() => _opacity = 1);
+    });
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final record = {
@@ -42,7 +52,7 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
         'observacoes': notesController.text,
       };
 
-      widget.box.add(record); // salva no Hive
+      widget.box.add(record);
       Navigator.pop(context);
     }
   }
@@ -87,48 +97,57 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
 
   Widget _buildField(String label, TextEditingController controller,
       {bool readOnly = false, VoidCallback? onTap, bool number = false, IconData icon = Icons.edit}) {
-    return TextFormField(
-      controller: controller,
-      readOnly: readOnly,
-      onTap: onTap,
-      keyboardType: number ? TextInputType.number : TextInputType.text,
-      style: const TextStyle(color: textColor),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.openSans(color: textColor),
-        prefixIcon: Icon(icon, color: Colors.white70),
-        filled: true,
-        fillColor: fieldColor,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: TextFormField(
+        controller: controller,
+        readOnly: readOnly,
+        onTap: onTap,
+        keyboardType: number ? TextInputType.number : TextInputType.text,
+        style: GoogleFonts.poppins(color: textColor),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: GoogleFonts.poppins(color: Colors.white70),
+          prefixIcon: Icon(icon, color: Colors.white70),
+          filled: true,
+          fillColor: fieldColor,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+        ),
+        validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
       ),
-      validator: (value) => value == null || value.isEmpty ? 'Campo obrigatório' : null,
     );
   }
 
   Widget _buildSaveButton() {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
       onTap: _submitForm,
-      child: Ink(
-        height: 48,
+      child: Container(
+        height: 50,
         decoration: BoxDecoration(
-          color: buttonColor,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [buttonColor, buttonShadow],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           boxShadow: [
             BoxShadow(
-              color: buttonShadow.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: buttonShadow.withOpacity(0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Center(
+        child: const Center(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.save, color: Colors.white),
-              const SizedBox(width: 8),
-              Text("Salvar Registro", style: GoogleFonts.openSans(color: Colors.white, fontSize: 16)),
+              Icon(Icons.save, color: Colors.white),
+              SizedBox(width: 8),
+              Text("Salvar Registro", style: TextStyle(color: Colors.white, fontSize: 16)),
             ],
           ),
         ),
@@ -141,37 +160,54 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: Text("Registro de Produção", style: GoogleFonts.openSans(fontWeight: FontWeight.w600)),
+        title: Text("Registro de Produção", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         backgroundColor: backgroundColor,
         elevation: 0,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              _buildField("Data", dateController, readOnly: true, onTap: () => _pickDate(dateController), icon: Icons.calendar_today),
-              const SizedBox(height: 16),
-              _buildField("Hora Inicial", startTimeController, readOnly: true, onTap: () => _pickTime(startTimeController), icon: Icons.access_time),
-              const SizedBox(height: 16),
-              _buildField("Hora Final", endTimeController, readOnly: true, onTap: () => _pickTime(endTimeController), icon: Icons.access_time),
-              const SizedBox(height: 16),
-              _buildField("Produto Produzido", productController),
-              const SizedBox(height: 16),
-              _buildField("Quantidade Produzida", quantityController, number: true),
-              const SizedBox(height: 16),
-              _buildField("Quantidade Descartada", discardedController, number: true),
-              const SizedBox(height: 16),
-              _buildField("Operador Responsável", operatorController),
-              const SizedBox(height: 16),
-              _buildField("Observações", notesController),
-              const SizedBox(height: 32),
-              _buildSaveButton(),
-            ],
+      body: Stack(
+        children: [
+          Positioned(
+            top: -80,
+            right: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [buttonColor, buttonShadow],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+            ),
           ),
-        ),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 700),
+            opacity: _opacity,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  children: [
+                    _buildField("Data", dateController, readOnly: true, onTap: () => _pickDate(dateController), icon: Icons.calendar_today),
+                    _buildField("Hora Inicial", startTimeController, readOnly: true, onTap: () => _pickTime(startTimeController), icon: Icons.access_time),
+                    _buildField("Hora Final", endTimeController, readOnly: true, onTap: () => _pickTime(endTimeController), icon: Icons.access_time),
+                    _buildField("Produto Produzido", productController),
+                    _buildField("Quantidade Produzida", quantityController, number: true),
+                    _buildField("Quantidade Descartada", discardedController, number: true),
+                    _buildField("Operador Responsável", operatorController),
+                    _buildField("Observações", notesController),
+                    const SizedBox(height: 24),
+                    _buildSaveButton(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

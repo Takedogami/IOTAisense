@@ -4,7 +4,7 @@ import 'package:hive/hive.dart';
 import 'production_entry_page.dart';
 
 class ProductionRecordsPage extends StatefulWidget {
-  final Box box; // Box do Hive para ler os registros
+  final Box box;
 
   const ProductionRecordsPage({super.key, required this.box});
 
@@ -50,17 +50,20 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
   }
 
   Widget _buildFilterField(String label, Function(String) onChanged) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return SizedBox(
+      width: 200,
       child: TextField(
-        style: const TextStyle(color: textColor),
+        style: GoogleFonts.poppins(color: textColor),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: GoogleFonts.openSans(color: textColor),
+          labelStyle: GoogleFonts.poppins(color: Colors.white70),
           prefixIcon: const Icon(Icons.search, color: Colors.white70),
           filled: true,
           fillColor: fieldColor,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
         ),
         onChanged: onChanged,
       ),
@@ -72,21 +75,21 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
       color: fieldColor,
       elevation: 4,
       margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text("📅 ${r['data']} | ⏱ ${r['inicio']} - ${r['fim']}",
-                style: GoogleFonts.openSans(color: textColor, fontWeight: FontWeight.bold)),
+                style: GoogleFonts.poppins(color: textColor, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text("🧪 Produto: ${r['produto']}", style: GoogleFonts.openSans(color: textColor)),
-            Text("✅ Produzido: ${r['quantidade']} unidades", style: GoogleFonts.openSans(color: textColor)),
-            Text("❌ Descartado: ${r['descartada']} unidades", style: GoogleFonts.openSans(color: textColor)),
-            Text("👷 Operador: ${r['operador']}", style: GoogleFonts.openSans(color: textColor)),
+            Text("🧪 Produto: ${r['produto']}", style: GoogleFonts.poppins(color: textColor)),
+            Text("✅ Produzido: ${r['quantidade']} unidades", style: GoogleFonts.poppins(color: textColor)),
+            Text("❌ Descartado: ${r['descartada']} unidades", style: GoogleFonts.poppins(color: textColor)),
+            Text("👷 Operador: ${r['operador']}", style: GoogleFonts.poppins(color: textColor)),
             if ((r['observacoes'] as String).isNotEmpty)
-              Text("📝 Obs: ${r['observacoes']}", style: GoogleFonts.openSans(color: textColor)),
+              Text("📝 Obs: ${r['observacoes']}", style: GoogleFonts.poppins(color: textColor)),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
@@ -102,26 +105,29 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
   }
 
   Widget _buildAddButton() {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => ProductionEntryPage(box: widget.box),
           ),
-        ).then((_) => setState(() {})); // atualiza lista após salvar
+        ).then((_) => setState(() {}));
       },
-      child: Ink(
-        height: 48,
+      child: Container(
+        height: 50,
         decoration: BoxDecoration(
-          color: buttonColor,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [buttonColor, buttonShadow],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           boxShadow: [
             BoxShadow(
-              color: buttonShadow.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: buttonShadow.withOpacity(0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -144,41 +150,76 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: Text("Registros de Produção", style: GoogleFonts.openSans(fontWeight: FontWeight.w600)),
+        title: Text("Registros de Produção", style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         backgroundColor: backgroundColor,
         elevation: 0,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            _buildFilterField("Filtrar por Data", (value) => setState(() => filterDate = value)),
-            _buildFilterField("Filtrar por Produto", (value) => setState(() => filterProduct = value)),
-            _buildFilterField("Filtrar por Operador", (value) => setState(() => filterOperator = value)),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _clearFilters,
-              icon: const Icon(Icons.clear, color: Colors.white70),
-              label: const Text("Limpar filtros", style: TextStyle(color: Colors.white70)),
+      body: Stack(
+        children: [
+          Positioned(
+            top: -80,
+            right: -60,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [buttonColor, buttonShadow],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
             ),
-            const Divider(height: 32, color: Colors.white24),
-            Expanded(
-              child: filteredRecords.isEmpty
-                  ? const Center(child: Text("📭 Nenhum registro encontrado", style: TextStyle(color: Colors.white70)))
-                  : ListView.builder(
-                      itemCount: filteredRecords.length,
-                      itemBuilder: (context, index) {
-                        final r = filteredRecords[index];
-                        final realIndex = records.indexOf(r); // índice real na Box
-                        return _buildRecordCard(r, realIndex);
-                      },
-                    ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterField("Data", (value) => setState(() => filterDate = value)),
+                      const SizedBox(width: 12),
+                      _buildFilterField("Produto", (value) => setState(() => filterProduct = value)),
+                      const SizedBox(width: 12),
+                      _buildFilterField("Operador", (value) => setState(() => filterOperator = value)),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: fieldColor,
+                          foregroundColor: Colors.white70,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        onPressed: _clearFilters,
+                        icon: const Icon(Icons.clear),
+                        label: const Text("Limpar"),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 32, color: Colors.white24),
+                Expanded(
+                  child: filteredRecords.isEmpty
+                      ? const Center(child: Text("📭 Nenhum registro encontrado", style: TextStyle(color: Colors.white70)))
+                      : ListView.builder(
+                          itemCount: filteredRecords.length,
+                          itemBuilder: (context, index) {
+                            final r = filteredRecords[index];
+                            final realIndex = records.indexOf(r);
+                            return _buildRecordCard(r, realIndex);
+                          },
+                        ),
+                ),
+                const SizedBox(height: 16),
+                _buildAddButton(),
+              ],
             ),
-            const SizedBox(height: 16),
-            _buildAddButton(),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
