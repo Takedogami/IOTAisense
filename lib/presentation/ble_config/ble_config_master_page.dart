@@ -20,7 +20,7 @@ class BleConfigMasterPage extends StatefulWidget {
 }
 
 class _BleConfigMasterPageState extends State<BleConfigMasterPage> {
-  Box<EquipmentModel> get equipmentBox => Hive.box<EquipmentModel>('equipments');
+  Box<Equipment> get equipmentBox => Hive.box<Equipment>('equipments');
 
   @override
   Widget build(BuildContext context) {

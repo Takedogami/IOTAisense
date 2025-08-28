@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,6 +16,7 @@ class EquipmentPage extends StatefulWidget {
 class _EquipmentPageState extends State<EquipmentPage> {
   BluetoothDevice? connectedDevice;
   bool isConnected = false;
+  StreamSubscription<BluetoothConnectionState>? _connectionSub;
 
   final Guid ssidUuid = Guid("0000FF01-0000-1000-8000-00805F9B34FB");
   final Guid pswdUuid = Guid("0000FF02-0000-1000-8000-00805F9B34FB");
@@ -40,12 +42,19 @@ class _EquipmentPageState extends State<EquipmentPage> {
 
   @override
   void dispose() {
+    _connectionSub?.cancel();
     widget.bleService.stopScan();
+    ssidController.dispose();
+    pswdController.dispose();
+    brokerController.dispose();
     super.dispose();
   }
 
-  void connectToDevice(BluetoothDevice device) async {
+  Future<void> connectToDevice(BluetoothDevice device) async {
     try {
+      // Opcional: parar scan para economizar energia ao conectar
+      await widget.bleService.stopScan();
+
       await widget.bleService.connectToDevice(device);
       final services = await widget.bleService.discoverServices(device);
 
@@ -57,73 +66,121 @@ class _EquipmentPageState extends State<EquipmentPage> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         connectedDevice = device;
         isConnected = true;
       });
 
+      // Ouvir mudanças no estado de conexão e reagir automaticamente
+      _connectionSub?.cancel();
+      _connectionSub = device.connectionState.listen((state) async {
+        if (state == BluetoothConnectionState.disconnected) {
+          // Garante limpeza local quando desconectar por fora (ESP32 ou SO)
+          await disconnectDevice(showMessage: false, restartScan: true);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('⚠️ Dispositivo desconectado automaticamente')),
+          );
+        }
+      });
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('✅ Conectado a ${device.platformName}')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erro ao conectar: $e')),
       );
+      // Se falhar, retoma o scan para continuar listando dispositivos
+      widget.bleService.startScan();
     }
   }
 
-  void disconnectDevice() async {
-    if (connectedDevice != null) {
-      await widget.bleService.disconnectFromDevice(connectedDevice!);
-      setState(() {
-        connectedDevice = null;
-        isConnected = false;
-        ssidChar = null;
-        pswdChar = null;
-        brokerChar = null;
-        ssidRead = "";
-        pswdRead = "";
-        brokerRead = "";
-      });
+  Future<void> disconnectDevice({bool showMessage = true, bool restartScan = true}) async {
+    final device = connectedDevice;
+    if (device != null) {
+      try {
+        await widget.bleService.disconnectFromDevice(device);
+      } catch (_) {
+        // ignora erro de disconnect repetido
+      }
+    }
+
+    _connectionSub?.cancel();
+    _connectionSub = null;
+
+    if (!mounted) return;
+    setState(() {
+      connectedDevice = null;
+      isConnected = false;
+      ssidChar = null;
+      pswdChar = null;
+      brokerChar = null;
+      ssidRead = "";
+      pswdRead = "";
+      brokerRead = "";
+    });
+
+    if (restartScan) {
+      widget.bleService.startScan();
+    }
+
+    if (showMessage && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('🔌 Dispositivo desconectado')),
       );
     }
   }
 
-  void sendData() async {
+  Future<void> sendData() async {
     try {
       if (ssidChar != null && ssidController.text.isNotEmpty) {
-        await widget.bleService.writeRaw(characteristic: ssidChar!, value: ssidController.text);
+        await widget.bleService.writeRaw(
+          characteristic: ssidChar!,
+          value: ssidController.text,
+        );
       }
       if (pswdChar != null && pswdController.text.isNotEmpty) {
-        await widget.bleService.writeRaw(characteristic: pswdChar!, value: pswdController.text);
+        await widget.bleService.writeRaw(
+          characteristic: pswdChar!,
+          value: pswdController.text,
+        );
       }
       if (brokerChar != null && brokerController.text.isNotEmpty) {
-        await widget.bleService.writeRaw(characteristic: brokerChar!, value: brokerController.text);
+        await widget.bleService.writeRaw(
+          characteristic: brokerChar!,
+          value: brokerController.text,
+        );
       }
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('✅ Dados enviados via BLE')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erro ao enviar dados: $e')),
       );
     }
   }
 
-  void readData() async {
+  Future<void> readData() async {
     try {
       if (ssidChar != null) ssidRead = await widget.bleService.readAsString(ssidChar!);
       if (pswdChar != null) pswdRead = await widget.bleService.readAsString(pswdChar!);
       if (brokerChar != null) brokerRead = await widget.bleService.readAsString(brokerChar!);
 
+      if (!mounted) return;
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('📥 Dados lidos via BLE')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Erro ao ler dados: $e')),
       );
@@ -149,7 +206,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
           if (isConnected)
             IconButton(
               icon: const Icon(Icons.logout),
-              onPressed: disconnectDevice,
+              onPressed: () => disconnectDevice(),
               tooltip: "Desconectar",
             ),
         ],
@@ -249,7 +306,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
           const SizedBox(height: 16),
           _buildButton("Ler dados do ESP", Icons.download, color, shadow, textColor, readData),
           const SizedBox(height: 24),
-                    if (ssidRead.isNotEmpty)
+          if (ssidRead.isNotEmpty)
             Text("📡 SSID lido: $ssidRead", style: GoogleFonts.poppins(color: textColor)),
           if (pswdRead.isNotEmpty)
             Text("🔐 Senha lida: $pswdRead", style: GoogleFonts.poppins(color: textColor)),

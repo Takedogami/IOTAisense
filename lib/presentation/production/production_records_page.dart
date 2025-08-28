@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hive/hive.dart';
 import 'production_entry_page.dart';
+import 'package:aisense_iot/data/production_database.dart'; // Substitua 'seu_app' pelo nome do seu projeto
 
 class ProductionRecordsPage extends StatefulWidget {
-  final Box box;
-
-  const ProductionRecordsPage({super.key, required this.box});
+  const ProductionRecordsPage({super.key});
 
   @override
   State<ProductionRecordsPage> createState() => _ProductionRecordsPageState();
@@ -23,17 +21,26 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
   static const buttonColor = Color(0xFF0078D4);
   static const buttonShadow = Color(0xFF005A9E);
 
-  List<Map<String, dynamic>> get records {
-    return widget.box.values.cast<Map<String, dynamic>>().toList();
-  }
+  List<Map<String, dynamic>> allRecords = [];
 
   List<Map<String, dynamic>> get filteredRecords {
-    return records.where((r) {
+    return allRecords.where((r) {
       final matchesDate = filterDate == null || r['data'].toString().contains(filterDate!);
       final matchesProduct = filterProduct == null || r['produto'].toString().toLowerCase().contains(filterProduct!.toLowerCase());
       final matchesOperator = filterOperator == null || r['operador'].toString().toLowerCase().contains(filterOperator!.toLowerCase());
       return matchesDate && matchesProduct && matchesOperator;
     }).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecords();
+  }
+
+  Future<void> _loadRecords() async {
+    final records = await ProductionDatabase.getRecords();
+    setState(() => allRecords = records);
   }
 
   void _clearFilters() {
@@ -44,9 +51,10 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
     });
   }
 
-  void _deleteRecord(int index) {
-    widget.box.deleteAt(index);
-    setState(() {});
+  void _deleteRecord(int id) async {
+    final db = await ProductionDatabase.openDB();
+    await db.delete('records', where: 'id = ?', whereArgs: [id]);
+    await _loadRecords();
   }
 
   Widget _buildFilterField(String label, Function(String) onChanged) {
@@ -70,7 +78,7 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
     );
   }
 
-  Widget _buildRecordCard(Map<String, dynamic> r, int index) {
+  Widget _buildRecordCard(Map<String, dynamic> r) {
     return Card(
       color: fieldColor,
       elevation: 4,
@@ -95,7 +103,7 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
               alignment: Alignment.centerRight,
               child: IconButton(
                 icon: const Icon(Icons.delete, color: Colors.redAccent),
-                onPressed: () => _deleteRecord(index),
+                onPressed: () => _deleteRecord(r['id']),
               ),
             ),
           ],
@@ -109,10 +117,8 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => ProductionEntryPage(box: widget.box),
-          ),
-        ).then((_) => setState(() {}));
+          MaterialPageRoute(builder: (_) => const ProductionEntryPage()),
+        ).then((_) => _loadRecords());
       },
       child: Container(
         height: 50,
@@ -209,8 +215,7 @@ class _ProductionRecordsPageState extends State<ProductionRecordsPage> {
                           itemCount: filteredRecords.length,
                           itemBuilder: (context, index) {
                             final r = filteredRecords[index];
-                            final realIndex = records.indexOf(r);
-                            return _buildRecordCard(r, realIndex);
+                            return _buildRecordCard(r);
                           },
                         ),
                 ),

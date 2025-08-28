@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:hive/hive.dart';
+
 import '../../data/bluetooth/ble_service.dart';
 import '../equipment/equipment_page.dart';
+import '../equipment/equipment_tree_page.dart';
+import '../equipment/manage_areas_page.dart'; // ⬅️ import da nova página
 import '../login/login_page.dart';
 import '../create_user/create_user_page.dart';
 import '../production/production_entry_page.dart';
@@ -123,6 +125,8 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                     const SizedBox(height: 32),
+
+                    // Botões já existentes
                     _buildMainButton(
                       icon: Icons.memory,
                       label: 'Gerenciar Equipamentos',
@@ -137,8 +141,42 @@ class _HomePageState extends State<HomePage> {
                         );
                       },
                     ),
+                    const SizedBox(height: 16),
+
+                    _buildMainButton(
+                      icon: Icons.device_hub,
+                      label: 'Equipamentos Conectados',
+                      color: buttonColor,
+                      shadowColor: buttonShadow,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EquipmentTreePage(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // NOVO botão para a tela de áreas
+                    _buildMainButton(
+                      icon: Icons.folder,
+                      label: 'Gerenciar Áreas',
+                      color: buttonColor,
+                      shadowColor: buttonShadow,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ManageAreasPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
                     if (_domain == 'admin') ...[
-                      const SizedBox(height: 16),
                       _buildMainButton(
                         icon: Icons.person_add,
                         label: 'Criar Novo Usuário',
@@ -151,35 +189,35 @@ class _HomePageState extends State<HomePage> {
                           );
                         },
                       ),
+                      const SizedBox(height: 16),
                     ],
-                    const SizedBox(height: 16),
+
                     _buildMainButton(
                       icon: Icons.edit_note,
                       label: 'Registrar Produção',
                       color: buttonColor,
                       shadowColor: buttonShadow,
-                      onPressed: () async {
-                        final box = await Hive.openBox('productionBox');
+                      onPressed: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => ProductionEntryPage(box: box),
+                            builder: (_) => const ProductionEntryPage(),
                           ),
                         );
                       },
                     ),
                     const SizedBox(height: 16),
+
                     _buildMainButton(
                       icon: Icons.list_alt,
                       label: 'Visualizar Registros',
                       color: buttonColor,
                       shadowColor: buttonShadow,
-                      onPressed: () async {
-                        final box = await Hive.openBox('productionBox');
+                      onPressed: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => ProductionRecordsPage(box: box),
+                            builder: (_) => const ProductionRecordsPage(),
                           ),
                         );
                       },

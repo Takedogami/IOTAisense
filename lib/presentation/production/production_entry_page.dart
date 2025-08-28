@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hive/hive.dart';
+import 'package:aisense_iot/data/production_database.dart';
+
 
 class ProductionEntryPage extends StatefulWidget {
-  final Box box;
-
-  const ProductionEntryPage({super.key, required this.box});
+  const ProductionEntryPage({super.key});
 
   @override
   State<ProductionEntryPage> createState() => _ProductionEntryPageState();
@@ -14,14 +13,14 @@ class ProductionEntryPage extends StatefulWidget {
 class _ProductionEntryPageState extends State<ProductionEntryPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController dateController = TextEditingController();
-  final TextEditingController startTimeController = TextEditingController();
-  final TextEditingController endTimeController = TextEditingController();
-  final TextEditingController productController = TextEditingController();
-  final TextEditingController quantityController = TextEditingController();
-  final TextEditingController discardedController = TextEditingController();
-  final TextEditingController operatorController = TextEditingController();
-  final TextEditingController notesController = TextEditingController();
+  final dateController = TextEditingController();
+  final startTimeController = TextEditingController();
+  final endTimeController = TextEditingController();
+  final productController = TextEditingController();
+  final quantityController = TextEditingController();
+  final discardedController = TextEditingController();
+  final operatorController = TextEditingController();
+  final notesController = TextEditingController();
 
   static const backgroundColor = Color(0xFF1A2E3B);
   static const fieldColor = Color(0xFF2E3E4E);
@@ -39,7 +38,7 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
     });
   }
 
-  void _submitForm() {
+  void _submitForm() async {
     if (_formKey.currentState!.validate()) {
       final record = {
         'data': dateController.text,
@@ -52,7 +51,7 @@ class _ProductionEntryPageState extends State<ProductionEntryPage> {
         'observacoes': notesController.text,
       };
 
-      widget.box.add(record);
+      await ProductionDatabase.insertRecord(record);
       Navigator.pop(context);
     }
   }
